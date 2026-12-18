@@ -1,3 +1,0 @@
-.env
-src/db/db.sqlite3
-src/db/db.sqlite3-wal

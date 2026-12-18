@@ -1,0 +1,78 @@
+schema_version: 2
+app_id: io.github.nimiplatform.yamtrack
+profile: standalone
+manifest_role: submitted-input
+carriers:
+  - managed-web
+  - web
+locales:
+  en:
+    display_name: Yamtrack
+    summary: Track movies, TV shows, anime, manga, books, and games locally with 1–10 ratings, quick +1 progress tracking, custom lists, taste analytics, and an on-demand AI Taste Curator.
+  zh:
+    display_name: Yamtrack 影音书游追踪器
+    summary: 本地优先的一站式影音书游追踪应用，支持电影、剧集、番剧、漫画、书籍与游戏进度 +1 打卡、1–10 分评价、自定义片单、品味统计与按需 AI 品味策展师。
+surface_tone: auto
+access_mode: guest-preview
+public_slug: yamtrack
+routing_mode: spa
+app_access:
+  - runtime.consume
+  - integration.provide
+ai_slots:
+  - slot_id: curator
+    capability_contract: text.generate
+    label: AI Taste Curator
+    description: Synthesizes your cross-media taste profile from your highest-rated titles, recommends tailored next movies, anime, books, or games, and writes spoiler-free episode/chapter recaps.
+    required: true
+remote_access:
+  mode: direct
+storage_policy:
+  kind: nimi-mediated-default
+build:
+  output_dir: dist/renderer
+  build_command: pnpm run build
+  test_command: pnpm run test:app
+  targets:
+    desktop-universal:
+      payload_path: dist/renderer
+      runtime_entry: payload/index.html
+      build_command: pnpm run build
+    web:
+      payload_path: dist-web
+      runtime_entry: payload/index.html
+      build_command: pnpm run build:web
+local_development:
+  electron:
+    renderer_origin: http://127.0.0.1:4446
+  web:
+    command: pnpm run dev:web
+    local_port: 4446
+safety_profile:
+  intended_audience: general
+  content_descriptors: []
+  ai:
+    direct_interaction: true
+    interaction_notice: present
+    risk_features: []
+    subject_notice: not-applicable
+    outputs:
+      - modality: text
+        exposure: in-app-only
+        publication_control: not-applicable
+        in_product_notice: present
+        export_visible_marking: not-applicable
+        machine_readable_marking: absent
+  data_practices:
+    publisher_direct_external_network: false
+    telemetry: []
+    third_party_account: none
+    user_content_sharing: none
+    commercial_features: []
+    sensitive_data_categories: []
+  high_impact_decision_uses: []
+metadata:
+  icon: assets/icon.png
+  author: FuzzyGrim and Yamtrack contributors; Nimi adaptation contributors
+  homepage_url: https://github.com/nimiplatform/Yamtrack
+  support_url: https://github.com/nimiplatform/Yamtrack/issues

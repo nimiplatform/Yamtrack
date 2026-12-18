@@ -1,21 +1,13 @@
-__pycache__
-*.pyc
-.env
-.coverage*
-.venv
-src/staticfiles
-site
-src/db/db.sqlite3
-db.sqlite3-shm
-db.sqlite3-wal
-.vscode/launch.json
-.agents
-AGENTS.md
-.claude
-CLAUDE.md
-requests.http
-TODO.txt
-.codex
-.cache
-*.mo
-src/locale/*.pot
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-web/
+**/.vite/
+*.nimiapp
+.nimi/local/
+coverage/
+
+# Environment & local files
+.env*
+.DS_Store
+Thumbs.db
