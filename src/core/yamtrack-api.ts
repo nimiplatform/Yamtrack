@@ -149,18 +149,109 @@ export async function searchProviderMedia(
   );
 }
 
+function normalizeYamtrackMediaResponse(raw: unknown): YamtrackMedia {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new YamtrackApiError('Yamtrack returned an invalid media payload.', 502);
+  }
+  const obj = raw as Record<string, unknown>;
+  if (obj.item && typeof obj.item === 'object' && !Array.isArray(obj.item)) {
+    return obj as unknown as YamtrackMedia;
+  }
+
+  // Yamtrack PATCH /api/v1/media/{type}/{source}/{media_id}/ returns CompleteMediaSerializer
+  // with top-level item fields + consumptions[] instead of nested { item, progress, score, ... }.
+  const rawConsumptions = Array.isArray(obj.consumptions)
+    ? obj.consumptions.filter(
+        (c): c is Record<string, unknown> => Boolean(c) && typeof c === 'object' && !Array.isArray(c),
+      )
+    : [];
+  const latestConsumption =
+    rawConsumptions.reduce<Record<string, unknown> | null>((best, curr) => {
+      if (!best) return curr;
+      const bestId = typeof best.consumption_id === 'number' ? best.consumption_id : -1;
+      const currId = typeof curr.consumption_id === 'number' ? curr.consumption_id : -1;
+      return currId >= bestId ? curr : best;
+    }, null) ?? {};
+
+  const rawLists = Array.isArray(obj.lists)
+    ? obj.lists
+        .filter((l): l is Record<string, unknown> => Boolean(l) && typeof l === 'object')
+        .map((l) => ({
+          id: typeof l.id === 'number' ? l.id : 0,
+          name: typeof l.name === 'string' ? l.name : '',
+        }))
+        .filter((l) => l.id > 0)
+    : [];
+
+  return {
+    id: typeof obj.id === 'number' ? obj.id : null,
+    consumption_id:
+      typeof latestConsumption.consumption_id === 'number'
+        ? latestConsumption.consumption_id
+        : null,
+    item: {
+      media_id: typeof obj.media_id === 'string' ? obj.media_id : '',
+      source: typeof obj.source === 'string' ? obj.source : 'manual',
+      media_type: (typeof obj.media_type === 'string' ? obj.media_type : 'movie') as YamtrackMedia['item']['media_type'],
+      title: typeof obj.title === 'string' ? obj.title : '',
+      image: typeof obj.image === 'string' ? obj.image : null,
+      season_number: typeof obj.season_number === 'number' ? obj.season_number : null,
+      episode_number: typeof obj.episode_number === 'number' ? obj.episode_number : null,
+    },
+    item_id: typeof obj.item_id === 'string' ? obj.item_id : null,
+    parent_id: typeof obj.parent_id === 'string' ? obj.parent_id : null,
+    tracked: Boolean(obj.tracked),
+    created_at:
+      typeof latestConsumption.created === 'string'
+        ? latestConsumption.created
+        : typeof obj.created_at === 'string'
+          ? obj.created_at
+          : null,
+    score:
+      typeof latestConsumption.score === 'number'
+        ? latestConsumption.score
+        : null,
+    status:
+      typeof latestConsumption.status === 'number'
+        ? (latestConsumption.status as YamtrackStatusCode)
+        : null,
+    progress:
+      typeof latestConsumption.progress === 'number'
+        ? latestConsumption.progress
+        : null,
+    progressed_at:
+      typeof latestConsumption.progressed_at === 'string'
+        ? latestConsumption.progressed_at
+        : null,
+    start_date:
+      typeof latestConsumption.start_date === 'string'
+        ? latestConsumption.start_date
+        : null,
+    end_date:
+      typeof latestConsumption.end_date === 'string'
+        ? latestConsumption.end_date
+        : null,
+    notes:
+      typeof latestConsumption.notes === 'string'
+        ? latestConsumption.notes
+        : null,
+    lists: rawLists,
+  };
+}
+
 export async function trackMedia(
   conn: YamtrackConnectionInfo,
   mediaType: YamtrackMediaType,
   payload: TrackMediaInput,
   options: YamtrackRequestOptions = {},
 ): Promise<YamtrackMedia> {
-  return requestJson<YamtrackMedia>(
+  const raw = await requestJson<unknown>(
     conn,
     'POST',
     `/api/v1/media/${encodeURIComponent(mediaType)}/`,
     { ...options, body: payload },
   );
+  return normalizeYamtrackMediaResponse(raw);
 }
 
 export interface MediaIdentity {
@@ -175,12 +266,13 @@ export async function updateMedia(
   patch: PatchMediaInput,
   options: YamtrackRequestOptions = {},
 ): Promise<YamtrackMedia> {
-  return requestJson<YamtrackMedia>(
+  const raw = await requestJson<unknown>(
     conn,
     'PATCH',
     `/api/v1/media/${encodeURIComponent(id.mediaType)}/${encodeURIComponent(id.source)}/${encodeURIComponent(id.mediaId)}/`,
     { ...options, body: patch },
   );
+  return normalizeYamtrackMediaResponse(raw);
 }
 
 export async function deleteMedia(

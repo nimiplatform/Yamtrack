@@ -129,4 +129,67 @@ describe('Yamtrack OpenAPI 3.0.3 client & poster resolution', () => {
     ).toBe('https://image.tmdb.org/t/p/w500/poster.jpg');
     expect(resolvePosterImageUrl(MOCK_CONN, 'javascript:alert(1)')).toBeNull();
   });
+
+  it('normalizes CompleteMediaSerializer responses from Yamtrack PATCH /api/v1/media/{type}/{source}/{id}/ into YamtrackMedia', async () => {
+    const completeSerializerFetch = vi.fn(async () =>
+      Response.json({
+        id: 2,
+        media_id: '05c1c5ce-80d2-42eb-ba7e-2ad9be4e0e5c',
+        source: 'manual',
+        source_url: null,
+        media_type: 'anime',
+        title: 'Frieren Real Test',
+        max_progress: 28,
+        image: 'https://yamtrack.example.com/static/none.svg',
+        score: null,
+        item_id: 'anime/manual/05c1c5ce-80d2-42eb-ba7e-2ad9be4e0e5c',
+        parent_id: null,
+        tracked: true,
+        consumptions_number: 2,
+        consumptions: [
+          {
+            consumption_id: 1,
+            created: '2026-10-01T00:00:00Z',
+            score: 8,
+            progress: 5,
+            progressed_at: '2026-10-02T00:00:00Z',
+            status: 3,
+            start_date: null,
+            end_date: null,
+            notes: 'First watch',
+          },
+          {
+            consumption_id: 2,
+            created: '2026-12-23T08:23:41Z',
+            score: 10,
+            progress: 6,
+            progressed_at: '2026-12-23T08:23:45Z',
+            status: 1,
+            start_date: null,
+            end_date: null,
+            notes: 'Ep 6 done',
+          },
+        ],
+        lists: [{ id: 4, name: 'Favorites' }],
+      }),
+    );
+
+    const updated = await updateMedia(
+      MOCK_CONN,
+      { mediaType: 'anime', source: 'manual', mediaId: '05c1c5ce-80d2-42eb-ba7e-2ad9be4e0e5c' },
+      { progress: 6, score: 10, notes: 'Ep 6 done' },
+      { fetchImpl: completeSerializerFetch as unknown as typeof fetch },
+    );
+
+    expect(updated.item.title).toBe('Frieren Real Test');
+    expect(updated.item.media_id).toBe('05c1c5ce-80d2-42eb-ba7e-2ad9be4e0e5c');
+    expect(updated.item.media_type).toBe('anime');
+    expect(updated.item.source).toBe('manual');
+    expect(updated.consumption_id).toBe(2);
+    expect(updated.progress).toBe(6);
+    expect(updated.score).toBe(10);
+    expect(updated.status).toBe(1);
+    expect(updated.notes).toBe('Ep 6 done');
+    expect(updated.lists).toEqual([{ id: 4, name: 'Favorites' }]);
+  });
 });
