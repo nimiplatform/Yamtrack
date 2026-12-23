@@ -1,21 +1,18 @@
 schema_version: 2
-app_id: io.github.nimiplatform.yamtrack
-profile: standalone
 manifest_role: submitted-input
+profile: standalone
+app_id: io.github.nimiplatform.yamtrack
 carriers:
-  - managed-web
-  - web
+  - native
+surface_tone: auto
+access_mode: guest-preview
 locales:
   en:
     display_name: Yamtrack
-    summary: Track movies, TV shows, anime, manga, books, and games locally with 1–10 ratings, quick +1 progress tracking, custom lists, taste analytics, and an on-demand AI Taste Curator.
+    summary: Native Yamtrack Companion connecting directly to your self-hosted Yamtrack server over OpenAPI /api/v1/* with safeStorage credentials, live media tracking across movies/TV/anime/books/games, +1 progress and ratings write-back, and an AI Taste Curator.
   zh:
-    display_name: Yamtrack 影音书游追踪器
-    summary: 本地优先的一站式影音书游追踪应用，支持电影、剧集、番剧、漫画、书籍与游戏进度 +1 打卡、1–10 分评价、自定义片单、品味统计与按需 AI 品味策展师。
-surface_tone: auto
-access_mode: guest-preview
-public_slug: yamtrack
-routing_mode: spa
+    display_name: Yamtrack 影音书游伴侣
+    summary: 原生桌面版 Yamtrack 伴侣客户端，通过官方 OpenAPI（/api/v1/*）与系统 safeStorage 加密令牌直连自建 Yamtrack 服务器，支持电影、剧集、番剧、漫画、书籍与游戏列表浏览、进度与评分实时写回、自定义片单与按需 AI 品味策展师。
 app_access:
   - runtime.consume
   - integration.provide
@@ -23,31 +20,34 @@ ai_slots:
   - slot_id: curator
     capability_contract: text.generate
     label: AI Taste Curator
-    description: Synthesizes your cross-media taste profile from your highest-rated titles, recommends tailored next movies, anime, books, or games, and writes spoiler-free episode/chapter recaps.
+    description: Synthesizes your taste profile from live rated Yamtrack entries, recommends tailored next titles, and writes spoiler-free progress recaps grounded in server data.
     required: true
-remote_access:
-  mode: direct
 storage_policy:
-  kind: nimi-mediated-default
-build:
-  output_dir: dist/renderer
-  build_command: pnpm run build
-  test_command: pnpm run test:app
-  targets:
-    desktop-universal:
-      payload_path: dist/renderer
-      runtime_entry: payload/index.html
-      build_command: pnpm run build
-    web:
-      payload_path: dist-web
-      runtime_entry: payload/index.html
-      build_command: pnpm run build:web
+  kind: app-owned-os-storage
+  os_storage_disclosure:
+    - path_pattern: Electron userData within the Nimi host profile (yamtrack-companion/connection.json)
+      purpose: Stores your configured Yamtrack server URL, auth scheme, server metadata, and Electron safeStorage-encrypted API token (never written in plaintext; if OS encryption is unavailable, the token stays in memory for the current session only) used solely by the scoped main-process proxy
+      expected_size_band: Under 64 KiB
+    - path_pattern: Electron userData within the Nimi host profile (yamtrack-companion/proxy-allowlist.json)
+      purpose: Machine-local allowlist of the user-configured HTTP/HTTPS Yamtrack server origin permitted through the scoped main-process proxy
+      expected_size_band: Under 64 KiB
 local_development:
   electron:
     renderer_origin: http://127.0.0.1:4446
-  web:
-    command: pnpm run dev:web
-    local_port: 4446
+    host_source_directory: src-electron
+build:
+  output_dir: dist/renderer
+  build_command: pnpm run build:electron:production
+  test_command: pnpm run test:app
+  targets:
+    windows-x86_64:
+      payload_path: dist-electron-package/yamtrack-nimi-shell-win32-x64
+      runtime_entry: payload/yamtrack-nimi-shell.exe
+      build_command: pnpm run build:electron:production
+    macos-aarch64:
+      payload_path: dist-electron-package/yamtrack-nimi-shell-darwin-arm64
+      runtime_entry: payload/yamtrack-nimi-shell.app/Contents/MacOS/yamtrack-nimi-shell
+      build_command: pnpm run build:electron:production
 safety_profile:
   intended_audience: general
   content_descriptors: []
@@ -64,9 +64,9 @@ safety_profile:
         export_visible_marking: not-applicable
         machine_readable_marking: absent
   data_practices:
-    publisher_direct_external_network: false
+    publisher_direct_external_network: true
     telemetry: []
-    third_party_account: none
+    third_party_account: required
     user_content_sharing: none
     commercial_features: []
     sensitive_data_categories: []

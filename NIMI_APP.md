@@ -1,40 +1,32 @@
-# Yamtrack — All-in-One Media Tracker
+# Yamtrack Companion
 
-Yamtrack is a dark-sleek, local-first media tracker for **Movies, TV Shows, Anime, Manga, Books, and Games**. Log progress in one click, rate titles from 1 to 10, organize custom collections, explore your cross-media taste analytics, and consult an optional **AI Taste Curator** whenever you want personalized next picks or spoiler-free recaps.
+Yamtrack Companion is a native Nimi Desktop client connecting directly to your **self-hosted Yamtrack** server via Yamtrack's official **OpenAPI 3.0.3** REST API (`/api/v1/*`). Browse your live media library across Movies, TV Shows, Anime, Manga, Books, Games, Comics, and Board Games, log `+1` progress increments, ratings, statuses, and custom lists directly back to your Yamtrack server, inspect server statistics and release calendars, and use an on-demand **AI Taste Curator** powered by Nimi Runtime.
 
-## First Steps
+## First steps
 
-1. **Explore your library right away** — Yamtrack opens locally with curated starter entries across Movies, TV Shows, Anime, Manga, Books, and Games. No sign-in is required to browse, edit, or track your collection.
-2. **Track progress in one click** — Click **`+1`** on any TV show, anime, manga, book, or game card (or table row) to log the next episode, chapter, page, or hour. Reaching the total automatically marks the title as **Completed**.
-3. **Filter, rate, and add your own titles** — Use the left sidebar to switch media types, filter by status (**In Progress**, **Completed**, **Planned**, **Paused**, **Dropped**), switch between **Poster Grid** and **Table View**, or click **Add Entry** to log any title with a 1–10 score, genres, dates, custom lists, and personal notes.
-4. **Curate lists & inspect Taste Analytics** — Open **Custom Lists** to build themed collections or open **Taste Analytics** to review completion counts, average scores by media type, total hours/episodes/chapters/pages logged, and genre distribution.
+1. **Generate a Yamtrack API key** — Sign in to your self-hosted Yamtrack server and create an API key (supported via either `X-API-Key` or `Authorization: Bearer`).
+2. **Connect your server** — Launch Yamtrack Companion, enter your server URL (for example `http://127.0.0.1:8000` or `https://yamtrack.example.com`), choose your auth header, paste your API token, click **Test Connection**, and click **Connect to Yamtrack**.
+3. **Track & update your library** — Filter by media type, status (`Planning`, `In Progress`, `Paused`, `Completed`, `Dropped`), or title search. Click **`+1 Progress`** or **Edit** on any entry to write updated progress, 0–10 score, status, custom lists, or notes straight to your Yamtrack server, or click **Track Media** to search your server's configured metadata providers (TMDB, MAL, AniList, IGDB, OpenLibrary, etc.) or add a manual title.
+4. **Custom Lists, Stats & Calendar** — Switch to **Lists** or **Stats & Calendar** in the header to manage custom lists and review live server statistics and upcoming episodes/releases.
 
-## Optional AI Taste Curator (Nimi Runtime)
+## Optional AI Taste Curator & Cross-App Integration
 
-Open **AI Curator** from the top bar or sidebar whenever you want on-demand AI assistance via your connected Nimi PC (`curator` text generation slot):
+- Core Yamtrack browsing, provider search, progress/rating updates, and list management work as soon as your Yamtrack server is connected — Nimi sign-in is not required on startup.
+- Open **AI Curator** to run on-demand Taste Profile & Next Picks or Spoiler-Free Progress Recaps via your configured `curator` slot in Nimi Center. Nothing is written to your Yamtrack server unless you explicitly click save.
+- When connected to Nimi Runtime, Yamtrack Companion exposes the read-only local integration `io.github.nimiplatform.yamtrack.media.v1` (`media.list_library`), backed strictly by live `/api/v1/media/` responses from your connected Yamtrack server.
 
-- **Taste Profile & Tailored Picks** — Analyzes your highest-rated titles across media types to synthesize a Taste Profile and recommend tailored next Movies, TV Shows, Anime, Manga, Books, or Games with a **1-click Add to Planned** button.
-- **Spoiler-Free Recaps** — Generates a concise "Previously On…" recap calibrated strictly to your exact logged episode, chapter, page, or hour progress so you can jump back into a paused series without spoilers.
+## Data handling and storage
 
-If Nimi is not connected or the `curator` slot is not yet configured, triggering an AI action opens Nimi Center to guide setup while keeping your local media library untouched.
-
-## Cross-App Library Integration
-
-When connected to Nimi Runtime, Yamtrack passively exposes a read-only local integration (`io.github.nimiplatform.yamtrack.media.v1`, operation `media.list_library`) so other approved Nimi Apps can read your tracked titles, ratings, and progress filtered by media type or status.
-
-## Data & Privacy
-
-- All tracked titles, ratings, progress, notes, and custom lists are stored locally in your browser's `localStorage` on this device.
-- Use **Export JSON** / **Import JSON** in the library toolbar at any time to back up or transfer your collection.
-- Only the rated library summary or selected title and progress you explicitly submit inside **AI Curator** is sent to your configured Nimi Runtime model.
+- Your configured Yamtrack server URL, auth scheme, server metadata, and OS-encrypted API token are stored locally in Electron `userData` (`yamtrack-companion/connection.json`) inside your Nimi Host profile.
+- The API token is encrypted with Electron `safeStorage` and never written in plaintext. If OS encryption is unavailable, the token remains in session-only memory and is cleared on exit.
+- All API calls route exclusively through a scoped main-process proxy allowlisted to your configured Yamtrack server origin (`yamtrack-companion/proxy-allowlist.json`), so the renderer never sees your raw API token.
 
 ## Limitations
 
-- This standalone local-first edition runs completely in the browser without requiring Python, Django, Docker, Redis, or external metadata API keys; titles are created manually or added in one click from AI Curator recommendations.
-- Poster artwork is generated locally as crisp inline SVG posters with zero external image hotlinks.
+- Requires a reachable self-hosted Yamtrack server exposing `/api/v1/*` (OpenAPI 3.0.3).
+- No bundled Django/Celery/Redis backend and no placeholder starter catalog are shipped; when disconnected, Yamtrack Companion waits cleanly for your server connection.
 
-## Help & Upstream Project
+## Help & upstream project
 
-- Yamtrack Nimi adaptation & issue tracker: https://github.com/nimiplatform/Yamtrack/issues
-- Upstream Yamtrack project (AGPL-3.0): https://github.com/FuzzyGrim/Yamtrack
-- Upstream Yamtrack documentation: https://fuzzygrim.github.io/Yamtrack/
+- Report issues or get help: https://github.com/nimiplatform/Yamtrack/issues
+- Upstream open-source project (AGPL-3.0): https://github.com/FuzzyGrim/Yamtrack
