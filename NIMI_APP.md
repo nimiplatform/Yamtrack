@@ -28,5 +28,5 @@ Yamtrack Companion is a native Nimi Desktop client connecting directly to your *
 
 ## Help & upstream project
 
-- Report issues or get help: https://github.com/nimiplatform/Yamtrack/issues
+- Report issues or get help: [Nimi Issues](https://github.com/nimiplatform/nimi/issues)
 - Upstream open-source project (AGPL-3.0): https://github.com/FuzzyGrim/Yamtrack
